@@ -1,0 +1,36 @@
+cmake_minimum_required(VERSION 3.14)
+project(MetricServerProject CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+if(MSVC)
+    add_compile_options(/W4 /WX)
+else()
+    add_compile_options(-Wall -Wextra -Werror -pedantic)
+endif()
+
+
+set(SANITIZE_FLAGS "-fsanitize=address,undefined")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${SANITIZE_FLAGS}")
+set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${SANITIZE_FLAGS}")
+
+add_library(metric_server_lib server.cpp server.hpp)
+
+add_executable(metric_server main.cpp)
+target_link_libraries(metric_server PRIVATE metric_server_lib)
+
+include(FetchContent)
+FetchContent_Declare(
+  googletest
+  URL https://github.com
+)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+add_executable(server_tests tests.cpp)
+target_link_libraries(server_tests PRIVATE metric_server_lib gtest_main)
+
+include(CTest)
+enable_testing()
+add_test(NAME CoreTests COMMAND server_tests)
